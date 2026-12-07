@@ -5,32 +5,48 @@
 namespace esphome {
 namespace mirage {
 
-/// Simple enum to represent models.
+// Temperature range accepted by the unit (byte 1 = 0x5C + °C)
+const float MIRAGE_TEMP_MIN = 16.0f;
+const float MIRAGE_TEMP_MAX = 32.0f;
 
-// Temperature
-const float MIRAGE_TEMP_MAX = 32.0;
-const float MIRAGE_TEMP_MIN = 16.0;
+// Custom fan modes: the remote has 5 speeds plus Auto
+extern const char *const MIRAGE_FAN_SPEED_1;
+extern const char *const MIRAGE_FAN_SPEED_2;
+extern const char *const MIRAGE_FAN_SPEED_3;
+extern const char *const MIRAGE_FAN_SPEED_4;
+extern const char *const MIRAGE_FAN_SPEED_5;
 
 class MirageClimate : public climate_ir::ClimateIR {
  public:
-  uint8_t swing_position = 0;
-  MirageClimate()
-      : climate_ir::ClimateIR(MIRAGE_TEMP_MIN, MIRAGE_TEMP_MAX, 1.0f, true, true,
-                              {climate::CLIMATE_FAN_AUTO, climate::CLIMATE_FAN_LOW, climate::CLIMATE_FAN_MEDIUM,
-                               climate::CLIMATE_FAN_HIGH},
-                              {climate::CLIMATE_SWING_OFF, climate::CLIMATE_SWING_VERTICAL, climate::CLIMATE_SWING_HORIZONTAL}) {}
+  MirageClimate();
 
-  void setup() override {
-    climate_ir::ClimateIR::setup();
-  }
+  void setup() override;
+
+  /// Off-timer / on-timer in whole hours (0 = cancel, max 24). Sent immediately.
+  void set_timer_hours(uint8_t hours);
+  uint8_t get_timer_hours() const { return this->timer_hours_; }
+
+  /// "AHORRO" energy-saving level shown as ECO I / ECO II on the remote (0 = off, 1, 2). Sent immediately.
+  void set_ahorro_level(uint8_t level);
+  uint8_t get_ahorro_level() const { return this->ahorro_level_; }
+
+  /// Toggle the indoor unit's display light (the remote sends a one-shot toggle, not a state).
+  void toggle_display();
 
  protected:
-  /// Transmit via IR the state of this climate controller.
+  void control(const climate::ClimateCall &call) override;
   void transmit_state() override;
-  /// Handle received IR Buffer
   bool on_receive(remote_base::RemoteReceiveData data) override;
-  /// Set the time of the last transmission.
-  int32_t last_transmit_time_{};
+
+  void send_(bool display_toggle);
+  uint8_t fan_speed_() const;
+  void set_fan_speed_(uint8_t speed);
+  void schedule_timer_();
+
+  uint8_t timer_hours_{0};
+  uint8_t ahorro_level_{0};
+  climate::ClimateMode last_on_mode_{climate::CLIMATE_MODE_COOL};
+  uint32_t last_transmit_time_{0};
 };
 
 }  // namespace mirage
