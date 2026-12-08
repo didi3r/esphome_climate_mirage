@@ -19,6 +19,9 @@ ON/OFF, MODE, SWING, < >, SPEED, TURBO, FUNCTION, ECO, TIMER, AHORRO and DISPLAY
 
 Pressing the original remote updates Home Assistant too (needs `receiver_id`).
 
+Full findings — raw captures, test results, known unit behaviours, open questions and debugging guide — are in
+[docs/FINDINGS.md](docs/FINDINGS.md).
+
 ### IR frame
 
 14 data bytes, the protocol layer appends the checksum. Bytes not listed are 0.
